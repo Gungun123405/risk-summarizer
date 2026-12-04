@@ -44,3 +44,27 @@ The initial model, trained only on the BBC News dataset (2225 UK articles from t
 ```
 
 3. Create a `.env` file with your Groq API key (free tier at console.groq.com):
+
+
+## Evaluation
+
+**Setup:** 68,154 articles (BBC + HuffPost) after removing 208 duplicate or
+conflicting-label rows. Stratified 70/30 split, TF-IDF (20k features) +
+Logistic Regression (class_weight="balanced"). Test set: 20,447 articles.
+
+| Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| business | 0.63 | 0.80 | 0.71 | 1,947 |
+| entertainment | 0.89 | 0.90 | 0.89 | 5,317 |
+| politics | 0.95 | 0.88 | 0.91 | 10,794 |
+| sport | 0.83 | 0.89 | 0.86 | 1,671 |
+| tech | 0.64 | 0.76 | 0.69 | 718 |
+
+**Accuracy 0.872, macro-F1 0.81.** A majority-class baseline scores 52.8%.
+
+**Performance by text length:** macro-F1 is 0.80 on texts of 60 words or
+fewer (19,534 test articles) and 0.90 on longer texts (913 articles). Tech
+and business are most affected on short texts. The long group is small, and
+text length may also reflect the data source, so treat the gap as indicative.
+
+**Reproduce:** `python clean_data.py` then `python classify.py`
