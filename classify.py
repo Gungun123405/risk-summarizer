@@ -25,14 +25,12 @@ pipe = Pipeline([
     ("clf", LogisticRegression(max_iter=1000, class_weight="balanced")),
 ])
 
-
 pipe.fit(X_train, y_train)
 base_pred = pipe.predict(X_test)
 print("BASELINE  acc: %.4f  macro-F1: %.4f  weighted-F1: %.4f" % (
     accuracy_score(y_test, base_pred),
     f1_score(y_test, base_pred, average="macro"),
     f1_score(y_test, base_pred, average="weighted")))
-
 
 param_grid = {
     "tfidf__ngram_range": [(1, 1), (1, 2)],
@@ -45,14 +43,12 @@ print("Best params:", search.best_params_)
 print("Best CV macro-F1: %.4f" % search.best_score_)
 best = search.best_estimator_
 
-
 y_pred = best.predict(X_test)
 print("\nTUNED  acc: %.4f  macro-F1: %.4f  weighted-F1: %.4f" % (
     accuracy_score(y_test, y_pred),
     f1_score(y_test, y_pred, average="macro"),
     f1_score(y_test, y_pred, average="weighted")))
 print("\nDetailed report:\n", classification_report(y_test, y_pred))
-
 
 words = X_test.str.split().str.len()
 CUTOFF = 60
@@ -62,6 +58,15 @@ for name, mask in [(f"SHORT (<= {CUTOFF} words)", words <= CUTOFF),
     print(f"\n{name}: {m.sum()} articles")
     print(classification_report(y_test[m], y_pred[m], zero_division=0))
 
+buckets = [(1, 4), (5, 8), (9, 12), (13, 20), (21, 10**6)]
+print("\nAccuracy by text length (words):")
+for lo, hi in buckets:
+    m = ((words >= lo) & (words <= hi)).values
+    if m.sum() == 0:
+        continue
+    acc = (y_test.values[m] == y_pred[m]).mean()
+    label = f"{lo}-{hi}" if hi < 10**6 else f"{lo}+"
+    print(f"{label:>6}: n={m.sum():5d}  acc={acc:.3f}")
 
 labels = best.named_steps["clf"].classes_
 cm = confusion_matrix(y_test, y_pred, labels=labels, normalize="true")
@@ -80,7 +85,6 @@ for cls in ["tech", "business"]:
     sample = errors[errors["true"] == cls].sample(15, random_state=0)
     for _, r in sample.iterrows():
         print(f"[pred: {r['pred']}] {r['text'][:150]}")
-
 
 final = clone(best).fit(X, y)
 joblib.dump(final, "classifier_pipeline.pkl")

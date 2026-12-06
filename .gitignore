@@ -1,9 +1,10 @@
 .env
 venv/
 __pycache__/
+.pytest_cache/
 *.pkl
+!classifier_pipeline.pkl
 News_Category_Dataset_v3.json
 combined_news_data.csv
 *.csv
 package-lock.json
-!classifier_pipeline.pkl

@@ -20,6 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "classifier_pipeline.pkl"
 LLM_MODEL = "openai/gpt-oss-20b"
 CONFIDENCE_THRESHOLD = 0.4
+MIN_WORDS = 6  # confirm with the accuracy-by-length table from classify.py
 UNCERTAIN_LABEL = "Uncertain / Out-of-domain"
 MAX_TEXT_CHARS = 20000
 RELEVANT_LABELS = ["ORG", "MONEY", "PERCENT", "DATE"]
@@ -92,9 +93,20 @@ def classify_article(text, threshold=CONFIDENCE_THRESHOLD):
     confidence = float(probabilities[predicted_index])
     predicted_label = str(model.classes_[predicted_index])
 
-    if confidence < threshold:
+    too_short = len(text.split()) < MIN_WORDS
+    if too_short or confidence < threshold:
         return UNCERTAIN_LABEL, confidence
     return predicted_label, confidence
+
+
+def _clean(text):
+    # Normalize special spaces and curly apostrophes the LLM sometimes emits
+    return (
+        text.strip()
+        .replace("\u202f", " ")
+        .replace("\u00a0", " ")
+        .replace("\u2019", "'")
+    )
 
 
 def summarize_article(text, category):
@@ -111,7 +123,7 @@ def summarize_article(text, category):
     content = response.choices[0].message.content
     if not content or not content.strip():
         raise SummarizationError("LLM returned an empty response")
-    return content.strip()
+    return _clean(content)
 
 
 def extract_entities(text):
@@ -124,6 +136,11 @@ def extract_entities(text):
 
 
 # ---------- Routes ----------
+@app.get("/")
+def root():
+    return {"service": "Client Risk Summarizer", "docs": "/docs", "health": "/health"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
