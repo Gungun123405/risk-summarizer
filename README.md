@@ -68,3 +68,24 @@ and business are most affected on short texts. The long group is small, and
 text length may also reflect the data source, so treat the gap as indicative.
 
 **Reproduce:** `python clean_data.py` then `python classify.py`
+
+### Baseline vs tuned
+| | Accuracy | Macro-F1 | Weighted-F1 |
+|---|---|---|---|
+| Baseline (unigram TF-IDF, C=1) | 0.872 | 0.813 | 0.876 |
+| Tuned (bigrams, English stop words, C=4) | 0.882 | 0.817 | 0.884 |
+
+Tuned with 3-fold cross-validation on the training split only; the test set
+was evaluated once. Tuning improved the larger classes but did not close the
+short-text gap (short-text macro-F1 0.80, long-text 0.91).
+
+### Error analysis
+![Confusion matrix](evaluation/confusion_matrix.png)
+
+The largest confusions are politics to business (532 articles), politics to
+entertainment (307), and entertainment to politics (266). Tech articles on
+policy or law are often predicted as politics and startup or marketing pieces
+as business, while business articles that mention tech companies are often
+predicted as tech. Reading 30 errors suggests the model follows topic words
+rather than editorial angle, and some labels are ambiguous, so part of the
+remaining error is label noise.
