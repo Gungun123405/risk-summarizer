@@ -118,6 +118,28 @@ The largest confusions are politics to business (532 articles), politics to ente
 
 **Reproduce:** `python clean_data.py` then `python classify.py`. This needs the source datasets, which are not included in the repo (`combined_news_data.csv` has `text` and `category` columns).
 
+## Latency
+
+Measured with `latency_check.py` on a local machine against the Groq free tier, using sequential requests (2 s apart) over six sample articles of varying length, with warm-up runs discarded. These are single-request latencies, not throughput under load.
+
+| Stage | p50 | p95 | Samples |
+|---|---|---|---|
+| Classifier (TF-IDF + LogReg) | 3 ms | 4 ms | 15 |
+| spaCy entity extraction | 17 ms | 92 ms | 15 |
+| LLM summary (Groq) | 769 ms | 1,033 ms | 15 |
+| **End to end (API)** | **748 ms** | **1,052 ms** | 21 |
+
+The LLM call accounts for roughly 97% of the request time. p95 values come from small samples and are approximate.
+
+## Docker
+
+```bash
+docker build -t risk-summarizer .
+docker run --env-file .env -p 8000:8000 risk-summarizer
+```
+
+In `.env`, write `GROQ_API_KEY=...` without quotes. CI builds the image and checks that `/health` responds on every push.
+
 ## Limitations
 
 - The classifier is **closed-set** (five categories), so out-of-domain input can still receive a confident-looking label. A minimum-length guard and a confidence threshold (0.4) reduce this. The threshold is a heuristic and has not been calibrated.
